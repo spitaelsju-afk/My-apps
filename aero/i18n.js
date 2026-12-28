@@ -1125,7 +1125,7 @@ const ENU={
 "Continuer": "Continue",
 "Je ne sais pas": "I don't know",
 "Juste": "Correct",
-"Expliquer pas à pas": "Explain step by step",
+"Explication de Claude": "Claude's explanation",
 "Tolérance de # %. ρ = # kg/m³, g = # m/s².": "Tolerance # %. ρ = # kg/m³, g = # m/s².",
 "Écris un nombre, par exemple #.": "Enter a number, for example #.",
 "# sur # justes": "# out of # correct",
