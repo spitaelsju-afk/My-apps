@@ -1,4 +1,4 @@
-const C='langues-v2',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const C='langues-v3',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('langues-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 // Réseau d'abord (mises à jour), copie locale hors ligne

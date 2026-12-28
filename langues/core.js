@@ -58,7 +58,7 @@ function review(cards,id,ok,ease=1){
   cards[id]={s:+s.toFixed(3),d:Math.round(now+s*DAY*(.95+Math.random()*.1)),l:now,n:c.n+(ok?1:0),x:c.x+(ok?0:1)}}
 function tally(st,ok){const k=today(),d=st.days[k]||[0,0];st.days[k]=[d[0]+1,d[1]+(ok?1:0)]}
 const due=(cards,pre='')=>Object.keys(cards).filter(k=>k.startsWith(pre)&&cards[k].d<=Date.now()).sort((a,b)=>cards[a].d-cards[b].d);
-const week=st=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{l:'dlmmjvs'[d.getDay()],v:(st.days[today(d)]||[0])[0]}});
+const week=st=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return{l:(typeof LG!=='undefined'&&LG==='en'?'smtwtfs':'dlmmjvs')[d.getDay()],v:(st.days[today(d)]||[0])[0]}});
 const weekBars=st=>{const w=week(st),m=Math.max(20,...w.map(x=>x.v));return`<div class="week" role="img" aria-label="Exercices des 7 derniers jours : ${w.map(x=>x.v).join(', ')}">${w.map(x=>`<div><b>${x.v||''}</b><i style="height:${Math.max(3,x.v/m*76)}px"></i><span>${x.l}</span></div>`).join('')}</div>`};
 
 // Claude dans la page

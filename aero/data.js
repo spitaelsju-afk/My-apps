@@ -10,7 +10,7 @@ const P={
   bemt:(sig,a,th75,tw,n=60)=>{const r=[],l=[],dc=[];let CT=0,CPi=0;for(let i=0;i<n;i++){const x=(i+.5)/n,th=Math.max(0,th75+tw*(x-.75)),la=sig*a/16*(Math.sqrt(1+32*th*x/(sig*a))-1),d=4*la*la*x;r.push(x);l.push(la);dc.push(d);CT+=d/n;CPi+=la*d/n}return{r,l,dc,CT,CPi}}
 };
 const lin=(a,b,n=60)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
-const f=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0}):'impossible';
+const f=(x,d=1)=>{if(!Number.isFinite(x))return LG==='en'?'impossible':'impossible';const s=x.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:0});return LG==='en'?s.replace(',','.'):s};
 const R=String.raw;
 /* Leçon : id, piste, titre, d (difficulté 1 à 3), pre, txt[], fx[[tex, sens]], ex (exemple), trap, ref, do (application),
    q[[question, juste, faux, faux, pourquoi]], pb[rnd => {q,a,u,s}], tool{ s:[[clé,nom,min,max,pas,défaut,unité]], out, plot } */
@@ -143,7 +143,7 @@ fx:[[R`\frac{pb}{2V}=-\frac{C_{l\delta_a}}{C_{lp}}\,\delta_a`,'roulis établi'],
 trap:"Choisir un servo sur le couple nominal à l'arrêt. Prends un facteur 2 sur le moment de charnière à V_max et contrôle la vitesse sous charge.",ref:"Sadraey (chapitre sur les gouvernes) ; Roskam, Airplane Design ; Etkin & Reid",
 do:"Calcule le moment de charnière de ta profondeur à V_max et compare-le au couple utile de ton servo, renvois compris.",
 q:[["Quel cas dimensionne souvent la profondeur ?","L'arrondi, centrage avant","La croisière, centrage arrière","Le piqué, centrage arrière","Basse vitesse et plus grand bras à vaincre."],["L'inversion d'aileron est due à…","la souplesse de l'aile en torsion","un décrochage de l'aileron","un dièdre trop fort","L'aileron baissé crée un moment à piquer qui réduit l'incidence de l'aile."],["À pb/2V constant, doubler la vitesse…","double le taux de roulis","quadruple le taux de roulis","laisse le taux de roulis inchangé","p = 2V/b × constante."]],
-pb:[r=>{const k=r(.06,.1,.01),V=r(15,50,5),b=r(1.5,8,.5);return{q:`On veut pb/2V = ${f(k,2)} à ${f(V)} m/s, envergure ${f(b)} m. Taux de roulis en °/s ?`,a:k*2*V/b*180/PI,u:'°/s',s:"p = 0,0x·2V/b, puis × 180/π"}},r=>{const V=r(20,50,5),S=r(.01,.05,.01),c=r(.04,.08,.01);return{q:`Gouverne de ${f(S*1e4,0)} cm², corde ${f(c*100)} cm, C_h = 0,3 à fond, ${f(V)} m/s. Moment de charnière en N·cm ?`,a:.3*.5*RHO*V*V*S*c*100,u:'N·cm',s:"C_h·q·S·c × 100"}}]},
+pb:[r=>{const k=r(.06,.1,.01),V=r(15,50,5),b=r(1.5,8,.5);return{q:`On veut pb/2V = ${f(k,2)} à ${f(V)} m/s, envergure ${f(b)} m. Taux de roulis en °/s ?`,a:k*2*V/b*180/PI,u:'°/s',s:"p = (pb/2V)·2V/b, puis × 180/π"}},r=>{const V=r(20,50,5),S=r(.01,.05,.01),c=r(.04,.08,.01);return{q:`Gouverne de ${f(S*1e4,0)} cm², corde ${f(c*100)} cm, C_h = 0,3 à fond, ${f(V)} m/s. Moment de charnière en N·cm ?`,a:.3*.5*RHO*V*V*S*c*100,u:'N·cm',s:"C_h·q·S·c × 100"}}]},
 {id:'A12',t:'Devis de masse et centrage',d:1,pre:['A1'],
 txt:["Le devis de masse est le document le plus vivant du projet. Chaque ligne porte une masse, une position et un **niveau de confiance** : estimée, calculée, pesée. On applique une marge selon ce niveau, par exemple 15 %, 7 % et 1 %, et on la libère à mesure que les pièces sont pesées.",
 "Le centre de gravité est une moyenne pondérée. On trace la **patate de centrage** : toutes les positions possibles du CG selon la charge et le carburant. Elle doit tenir entre la limite avant et la limite arrière, à chaque instant du vol, y compris réservoirs vides et charge larguée.",
