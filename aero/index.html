@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concevoir ce qui vole</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ff5a1f">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"><link rel="stylesheet" href="katex/katex.min.css">
+<style>
+:root{color-scheme:light dark;--fl:#fff;--fl2:#17191b;--main:#ff5a1f;--bg:light-dark(#fff,#141617);--ink:light-dark(#17191b,#f3f1ee);--soft:light-dark(#f1f1ef,#222527);--mute:light-dark(#5b6064,#aeb3b6);--line:light-dark(#d8d9d7,#3c4043);--link:light-dark(#b53605,#ff9468);--ok:light-dark(#0b6b6e,#62cfd1);--ko:light-dark(#a01f4b,#ff8fb0);--okb:light-dark(#ddf1f1,#12383a);--kob:light-dark(#fae2ea,#45202e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:700}h1{font-size:clamp(34px,10vw,52px)}h2{font-size:26px}h3{font-size:21px}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.btn{background:var(--main);color:#17191b;border-radius:6px;padding:12px 18px;font-weight:600;width:100%}.btn.alt{background:var(--soft);color:var(--ink)}.btn.dark{background:#17191b;color:#fff}.btn:disabled{opacity:.5}
+.link{color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:0}.mute{color:var(--mute);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--main);color:#17191b;padding:16px max(16px,calc(50vw - 340px)) 24px;display:grid;gap:14px;overflow:hidden}.hero>svg{width:100%;max-height:330px;display:block}
+main{padding:24px max(16px,calc(50vw - 340px)) 110px;display:grid;gap:30px;grid-template-columns:minmax(0,1fr)}.box{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:2}nav button{flex:1;max-width:170px;font-size:15px;padding:14px 4px;color:var(--mute)}nav button[aria-current=page]{color:var(--link);font-weight:600;box-shadow:inset 0 3px var(--main)}
+.week{display:flex;gap:8px;align-items:end}.week div{flex:1;text-align:center;font-size:14px}.week b{display:block;font-weight:500}.week i{display:block;background:var(--main)}
+.rows>button,.rows>div{display:grid;grid-template-columns:1fr auto;width:100%;gap:4px 12px;align-items:center;text-align:left;padding:13px 0;border-bottom:1px solid var(--line)}.rows small{color:var(--mute);font-size:15px}.rows .bar{grid-column:1/-1;height:5px;background:var(--soft)}.rows .bar i{display:block;height:100%;background:var(--main)}
+.ses{min-height:100%;display:flex;flex-direction:column;padding:12px max(16px,calc(50vw - 340px)) 28px;gap:20px}.top{display:flex;gap:12px;align-items:center}.top div{flex:1;height:8px;background:var(--soft)}.top i{display:block;height:100%;background:var(--main);transition:width .3s}
+.ask{font-size:21px;line-height:1.35;font-weight:500}.opts{display:grid;gap:10px}.opts button{border:2px solid var(--line);border-radius:6px;padding:13px 16px;text-align:left}.opts .good{border-color:var(--ok);background:var(--okb)}.opts .bad{border-color:var(--ko);background:var(--kob)}
+.fb{padding:16px;border-radius:6px;display:grid;gap:10px;background:var(--soft);overflow-wrap:anywhere}.fb.good{background:var(--okb)}.fb.bad{background:var(--kob)}.end{margin-top:auto;display:grid;gap:10px}
+input:not([type=range]),textarea{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:12px 14px}
+.ans{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.fx{display:grid;gap:2px;border-bottom:1px solid var(--line);padding:10px 0}.fx>div{overflow-x:auto;overflow-y:hidden;padding:6px 0;font-size:18px}
+.tool{background:var(--soft);margin-inline:calc(-1*max(16px,calc(50vw - 340px)));padding:22px max(16px,calc(50vw - 340px));display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:16px}.sl input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--main)}.sl b{font-variant-numeric:tabular-nums}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:14px}.outs b{display:block;font:700 25px/1.1 "Barlow Condensed",sans-serif}.outs span{font-size:15px;color:var(--mute)}
+.plot{width:100%;height:240px;display:block}.plot text{font:14px Barlow,sans-serif;fill:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--soft);border-radius:6px;padding:9px 15px}.chips [aria-pressed=true]{background:#17191b;color:#fff}:root[data-theme=dark] .chips [aria-pressed=true]{background:#fff;color:#17191b}
+.flame{display:flex;align-items:center;gap:10px}.flame b{font-size:30px;line-height:1;font-weight:700}.flame span{font-size:14px;line-height:1.3}.flame span i{display:block;height:7px;border-radius:4px;margin-top:4px;width:150px;max-width:100%;background:rgba(0,0,0,.28);overflow:hidden}.flame u{display:block;height:100%;background:var(--fl,#ffd23e)}.lit{display:flex;gap:14px;align-items:center}
+sub{font-size:.75em;line-height:0}.flame svg{flex:none}
+</style></head><body><div id="app"><div class="hero"><h1>Concevoir ce qui vole</h1></div></div>
+<script src="core.js"></script><script src="data.js"></script><script src="katex/katex.min.js"></script><script src="app.js"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.()</script></body></html>

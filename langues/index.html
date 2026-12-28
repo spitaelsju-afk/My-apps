@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Russe et suédois</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#d42a1c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;650&family=Unbounded:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--main:#d42a1c;--on:#fff;--pop:#ffd23e;--bg:light-dark(#fff,#141212);--ink:light-dark(#191514,#f6f1ef);--soft:light-dark(#f4efee,#241f1e);--mute:light-dark(#625a58,#b5aaa7);--line:light-dark(#ddd4d2,#403836);--ok:light-dark(#0b6e4f,#5fd0a5);--ko:light-dark(#a8201a,#ff958c);--link:light-dark(#b32115,#ff958c)}
+:root[data-l=sv]{--main:#0b57a4;--soft:light-dark(#edf2f8,#1b232d);--line:light-dark(#d0dae6,#354250);--mute:light-dark(#52606f,#a9b7c6);--bg:light-dark(#fff,#10141a);--link:light-dark(#0b57a4,#8ec3ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,Inter,sans-serif;line-height:1.15;margin:0;font-weight:600;overflow-wrap:break-word}h1{font-size:clamp(28px,8vw,44px);font-weight:800}h2{font-size:20px}h3{font-size:16px}p{margin:0}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}:focus-visible{outline:3px solid var(--pop);outline-offset:2px}
+.btn{background:var(--main);color:#fff;border-radius:12px;padding:12px 18px;font-weight:650;width:100%}.btn.alt{background:var(--soft);color:var(--ink)}.btn.pop{background:var(--pop);color:#191514}.btn:disabled{opacity:.5}
+.link{color:var(--link);text-decoration:underline;text-underline-offset:3px;padding:0}.mute{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hero{background:var(--main);color:#fff;position:relative;overflow:hidden;padding:12px max(16px,calc(50vw - 340px)) 24px;min-height:440px;display:flex;flex-direction:column;gap:14px}
+.hero .big{position:absolute;right:-4%;top:30%;font:800 min(88vw,430px)/.8 Unbounded,sans-serif;color:var(--pop);opacity:1;user-select:none;pointer-events:none}
+.hero>*:not(.big){position:relative}.hero .fill{flex:1;min-height:130px}.hero .st{background:var(--main);align-self:flex-start;padding:8px 12px 8px 0}
+.lang{display:flex;gap:6px}.lang button{color:#fff;padding:8px 14px;border-radius:99px;font-weight:650;background:var(--main)}.lang button[aria-pressed=true]{background:#fff;color:#191514}
+main{padding:22px max(16px,calc(50vw - 340px)) 110px;display:grid;gap:26px}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;max-width:170px;font-size:14px;padding:14px 4px;color:var(--mute)}nav button[aria-current=page]{color:var(--link);font-weight:650;box-shadow:inset 0 3px var(--main)}
+.week{display:flex;gap:8px;align-items:end}.week div{flex:1;text-align:center;font-size:13px}.week b{display:block;font-weight:500}.week i{display:block;background:var(--main);border-radius:4px 4px 0 0}
+.meter{display:grid;grid-template-columns:96px 1fr 34px;gap:10px;align-items:center;font-size:15px;margin-top:10px}.meter span:nth-child(2){height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--main)}
+.rows>button,.rows>div{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;text-align:left;padding:12px 0;border-bottom:1px solid var(--line)}.rows small{color:var(--mute);font-size:14px;flex:none}
+.ses{min-height:100%;display:flex;flex-direction:column;padding:12px max(16px,calc(50vw - 340px)) 24px;gap:18px}.top{display:flex;gap:12px;align-items:center}.top div{flex:1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.top i{display:block;height:100%;background:var(--main);transition:width .3s}
+.word{font:650 clamp(26px,8vw,38px)/1.2 Inter,sans-serif;overflow-wrap:break-word}.sent{font-size:21px;line-height:1.4}.opts{display:grid;gap:10px}.opts button{border:2px solid var(--line);border-radius:12px;padding:13px 16px;text-align:left;font-size:17px}.opts .good{border-color:var(--ok);background:light-dark(#e1f4ec,#143529)}.opts .bad{border-color:var(--ko);background:light-dark(#fbe6e4,#40201d)}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;min-height:54px}.tiles button{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:17px}.line{border-bottom:2px solid var(--line);padding-bottom:8px}
+input,textarea{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:17px}
+.fb{border-radius:14px;padding:16px;display:grid;gap:10px;background:var(--soft)}.fb.good{background:light-dark(#e1f4ec,#143529)}.fb.bad{background:light-dark(#fbe6e4,#40201d)}
+.end{margin-top:auto;display:grid;gap:10px}.spk{width:52px;height:52px;border-radius:50%;background:var(--main);color:#fff;display:inline-grid;place-items:center;flex:none}.spk.xl{width:104px;height:104px;justify-self:center}
+.chat{display:grid;gap:10px}.msg{padding:12px 14px;border-radius:14px;max-width:90%;background:var(--soft);justify-self:start;display:grid;gap:6px;overflow-wrap:anywhere}.msg.me{background:var(--main);color:#fff;justify-self:end}.msg small{font-size:14px;color:var(--mute)}.msg .fix{color:var(--ink);border-top:1px solid var(--line);padding-top:6px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--soft);border-radius:99px;padding:9px 15px;font-size:15px}.chips [aria-pressed=true]{background:var(--main);color:#fff}
+.box{display:grid;gap:12px}
+.hero .flame{background:var(--main);align-self:flex-start;padding-right:10px}.flame{display:flex;align-items:center;gap:10px}.flame b{font-size:30px;line-height:1;font-weight:700}.flame span{font-size:14px;line-height:1.3}.flame span i{display:block;height:7px;border-radius:4px;margin-top:4px;width:150px;max-width:100%;background:rgba(0,0,0,.28);overflow:hidden}.flame u{display:block;height:100%;background:var(--fl,#ffd23e)}.lit{display:flex;gap:14px;align-items:center}
+</style></head><body><div id="app"><div class="hero"><div class="fill"></div><h1>Russe et suédois</h1></div></div>
+<script src="core.js"></script><script src="data.js"></script><script src="app.js"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');navigator.storage?.persist?.()</script></body></html>
