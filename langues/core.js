@@ -103,3 +103,29 @@ acts.restore=()=>{const ok=Store.load($('#bk').value.trim());if(ok)draw();const 
 // Hors de Claude (appli installée), on copie la demande pour la coller dans une conversation
 const inClaude=()=>!!window.claude?.use;
 async function toClaude(out,prompt){try{await navigator.clipboard.writeText(prompt);out.innerHTML='<p>Demande copiée. <a class="link" href="https://claude.ai/new" target="_blank" rel="noopener">Ouvre Claude</a> et colle-la.</p>'}catch{out.innerHTML='<textarea rows="4" readonly aria-label="Demande à copier"></textarea>';out.firstChild.value=prompt;out.firstChild.select()}}
+
+// --- Rappels. Dans l'appli installée : le navigateur réveille l'appli de temps en temps et vérifie la flamme.
+// À heure fixe : un événement quotidien que la personne enregistre elle-même dans son agenda.
+const TT=(fr,en)=>typeof LG!=='undefined'&&LG==='en'?en:fr;
+const rapOn=()=>{try{return localStorage.getItem(APP+':rappel')==='1'}catch{return false}};
+// État lu par le service worker (il n'a pas accès au stockage local)
+const rapAuto=()=>{try{return localStorage.getItem(APP+':auto')==='1'}catch{return false}};
+async function rapReg(){let ok=false;try{const r=await navigator.serviceWorker.ready;if(r.periodicSync){await r.periodicSync.register('rappel',{minInterval:6*36e5});ok=true}}catch{}try{localStorage.setItem(APP+':auto',ok?'1':'0')}catch{}return ok}
+let rapTried=false;
+async function rapState(F,due){if(inClaude()||!('caches'in self))return;if(rapOn()&&!rapTried){rapTried=true;rapReg()}try{const c=await caches.open('rappel-'+APP);await c.put('etat',new Response(JSON.stringify({on:rapOn(),day:today(),n:F.n,goal:F.goal,did:F.did,done:F.done,due,en:TT(0,1)})));if(navigator.setAppBadge)F.done?navigator.clearAppBadge():navigator.setAppBadge(Math.max(1,F.goal-F.did)).catch(()=>{})}catch{}}
+const rapCal=()=>{const h=(()=>{try{return localStorage.getItem(APP+':heure')}catch{}})()||'19:00',d=today().replace(/-/g,''),t=h.replace(':',''),e=String((+h.slice(0,2)*60+ +h.slice(3)+15)%1440),z=String(e/60|0).padStart(2,'0')+String(e%60).padStart(2,'0');
+  const tom=new Date();tom.setDate(tom.getDate()+1);const d2=+z<+t?today(tom).replace(/-/g,''):d;
+  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(APPN+' : '+TT('ma séance du jour','my daily session'))+`&dates=${d}T${t}00/${d2}T${z}00&recur=RRULE:FREQ%3DDAILY&details=`+encodeURIComponent(TT('Garde ta flamme : ','Keep your flame: ')+APPURL)};
+const rapLim=()=>TT("Notifications autorisées, mais ton navigateur ne sait pas encore réveiller l'appli tout seul. Ouvre-la depuis l'icône de l'écran d'accueil, ou utilise l'agenda.",'Notifications allowed, but your browser cannot wake the app by itself yet. Open it from the home screen icon, or use the calendar.');
+const rapHTML=()=>{const h=(()=>{try{return localStorage.getItem(APP+':heure')}catch{}})()||'19:00',can=!inClaude()&&'Notification'in self&&'serviceWorker'in navigator;
+  return`<section class="box" data-nt><h2>${TT('Rappels','Reminders')}</h2>${can?`<button class="btn ${rapOn()?'alt':''}" data-a="rapOn">${rapOn()?TT('Désactiver les notifications','Turn off notifications'):TT('Activer les notifications','Turn on notifications')}</button><p class="mute" id="rapmsg" role="status">${rapOn()&&!rapAuto()?rapLim():rapOn()?TT("Activées. Ton téléphone choisit le moment, une fois par jour au plus, et seulement si ta flamme n'est pas encore gardée.",'On. Your phone picks the moment, at most once a day, and only if your flame is not yet safe.'):TT('Un message par jour au plus, seulement si ta flamme est en danger.','One message a day at most, only if your flame is at risk.')}</p>`:`<p class="mute">${TT("Les notifications marchent dans l'appli installée sur ton écran d'accueil.",'Notifications work in the app installed on your home screen.')}</p>`}
+  <p>${TT("Pour un rappel à l'heure exacte, passe par ton agenda :",'For a reminder at an exact time, use your calendar:')}</p><div class="rap"><input type="time" id="raph" value="${h}" aria-label="${TT('Heure du rappel','Reminder time')}"><a class="btn alt" id="rapa" href="${esc(rapCal())}" target="_blank" rel="noopener">${TT("Ajouter à l'agenda",'Add to calendar')}</a></div></section>`};
+document.addEventListener('input',e=>{if(e.target.id==='raph'&&e.target.value){try{localStorage.setItem(APP+':heure',e.target.value)}catch{}$('#rapa').href=rapCal()}});
+acts.rapOn=async()=>{const m=t=>{const e=$('#rapmsg');if(e)e.textContent=t},set=v=>{try{localStorage.setItem(APP+':rappel',v)}catch{}};
+  try{const r=await navigator.serviceWorker.ready;
+    if(rapOn()){set('0');await r.periodicSync?.unregister('rappel').catch(()=>{});draw();return}
+    if(await Notification.requestPermission()!=='granted')return m(TT("Ton téléphone a refusé. Autorise les notifications de l'appli dans ses réglages, puis réessaie.",'Your phone said no. Allow notifications for the app in its settings, then try again.'));
+    const auto=await rapReg();
+    set('1');draw();await r.showNotification(APPN,{body:TT('Les notifications marchent. À demain !','Notifications work. See you tomorrow!'),icon:'icon-192.png',badge:'icon-192.png',tag:'rappel'});
+}
+  catch{m(TT("Impossible ici. Utilise l'agenda ci-dessous.",'Not possible here. Use the calendar below.'))}};

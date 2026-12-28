@@ -1,5 +1,11 @@
-const C='langues-v4',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const C='langues-v5',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "hints.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('langues-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+// Rappel quotidien : réveillé par le navigateur, au plus un message par jour, entre 9 h et 22 h, si l'objectif n'est pas atteint
+const APP='langues';const jour=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function rappel(){const c=await caches.open('rappel-'+APP),r=await c.match('etat');if(!r)return;const s=await r.json(),h=new Date().getHours(),j=jour();if(!s.on||h<9||h>=22||(s.day===j&&s.done))return;const v=await c.match('vu');if(v&&await v.text()===j)return;const reste=s.day===j?s.goal-s.did:s.goal,en=s.en;await c.put('vu',new Response(j));const y=new Date();y.setDate(y.getDate()-1);const vive=s.n>0&&(s.day===j||(s.done&&new Date(s.day+'T12:00').toDateString()===y.toDateString()));
+ await self.registration.showNotification(vive?(en?'Your '+s.n+'-day flame is waiting':'Ta flamme de '+s.n+(s.n>1?' jours':' jour')+' t’attend'):(en?'Ready for a short session?':'Une petite séance ?'),{body:en?reste+' exercises to go today.':'Encore '+reste+' exercices aujourd’hui.',icon:'icon-192.png',badge:'icon-192.png',tag:'rappel'})}
+addEventListener('periodicsync',e=>{if(e.tag==='rappel')e.waitUntil(rappel())});
+addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(w=>w.find(x=>x.url.startsWith(registration.scope))?.focus()||clients.openWindow('./')))});
 // Réseau d'abord (mises à jour), copie locale hors ligne
 addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request,new URL(e.request.url).origin===location.origin?{cache:'no-cache'}:{}).then(r=>{if(r.ok||r.type==='opaque'){const x=r.clone();caches.open(C).then(c=>c.put(e.request,x))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})))});

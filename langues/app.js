@@ -1,4 +1,5 @@
 "use strict";
+const APP='langues',APPN='Russe et suédois',APPURL='https://spitaelsju-afk.github.io/My-apps/langues/';
 const NAMES={ru:'Russe',sv:'Suédois'},BIG={ru:'Ж',sv:'Å'},TAG={ru:'ru-RU',sv:'sv-SE'};
 const LV=t=>t<1.25?'A1':t<1.75?'A1+':t<2.25?'A2':t<2.75?'A2+':t<3.25?'B1':t<3.75?'B1+':'B2';
 const SK={v:'Vocabulaire',g:'Grammaire',l:'Écoute',p:'Production'};
@@ -44,12 +45,12 @@ function lures(it,n,key){const p=words().filter(x=>x.id!==it.id&&x.fr!==it.fr&&!
   const same=p.filter(x=>isV(x)===isV(it)&&Math.abs(x.b-it.b)<=1);return shuffle(same.length>=n?same:p).slice(0,n).map(x=>x[key])}
 function vocabQ(it){const c=st().cards[it.id],s=c?.s||0,n=it.ex.split(' ').length,pool=['fr'];
   if(s>=.5||st().th.v>it.b+.4)pool.push('to');if(canSpeak()&&(s>=.5||S?.test))pool.push('ear');
-  if(!S?.test&&n>2&&n<8&&(s>=.5||st().th.p>it.b+.3))pool.push('order');if(!S?.test&&s>=2)pool.push('type','type');
+  if(!S?.test&&n>2&&n<8&&(s>=.5||st().th.p>it.b+.3))pool.push('order');if(!S?.test&&s>=2)pool.push('type','type');if(!S?.test&&canSpeak()&&n>2&&n<8&&s>=2)pool.push('dict');
   const m=pool[Math.random()*pool.length|0],o=(k,a)=>shuffle([a,...lures(it,3,k)]);
   if(m==='fr')return{m,it,sk:'v',b:it.b,g:.25,ans:it.fr,opts:o('fr',it.fr)};
   if(m==='to')return{m,it,sk:'v',b:it.b+.2,g:.25,ans:it.w,opts:o('w',it.w)};
   if(m==='ear')return{m,it,sk:'l',b:it.b+.3,g:.25,ans:it.fr,opts:o('fr',it.fr)};
-  if(m==='order'){const t=it.ex.replace(/[.!?]$/,'').split(' ');let q=shuffle(t);return{m,it,sk:'p',b:it.b+.3,g:.05,ans:it.ex,tiles:q,pick:[]}}
+  if(m==='order'||m==='dict'){const t=it.ex.replace(/[.!?]$/,'').split(' ');let q=shuffle(t);return{m,it,sk:m==='dict'?'l':'p',b:it.b+(m==='dict'?.6:.3),g:.05,ans:it.ex,tiles:q,pick:[]}}
   return{m,it,sk:'p',b:it.b+.7,g:0,ans:it.w}}
 const gramQ=it=>({m:'gram',it,sk:'g',b:it.b,g:.33,ans:it.a,opts:shuffle([it.a,...it.d])});
 
@@ -60,6 +61,7 @@ function next(){
     const id=S.redo.shift();return id?gramQ(find(id)):null}
   if(S.test){if(S.i>=S.n)return null;const g=S.i%3===2;it=nearest((g?GI[L]:VOC[L]).filter(x=>!used.has(x.id)),s.th[g?'g':'v']);used.add(it.id);return g?gramQ(it):vocabQ(it)}
   if(S.i>=S.n){const id=S.redo.shift();const x=id&&find(id);return x?(x.k?gramQ(x):vocabQ(x)):null}
+  if(S.i%7===4&&!S.pr?.includes(S.i)){(S.pr??=[]).push(S.i);const q=pairsQ();if(q)return q}
   const d=due(s.cards).filter(k=>!used.has(k)&&find(k)),slot=S.i%5;
   if(d.length&&(slot<2||d.length>25||(slot===4&&d.length>4)))it=find(d[0]);
   else if(slot===2)it=nearest(GI[L].filter(fresh),s.th.g+.15);
@@ -69,8 +71,10 @@ function next(){
   if(!s.cards[it.id]&&it.b>s.th.v-.3)return{m:'new',it};
   return vocabQ(it)}
 
+// Associer 4 mots déjà vus à leur sens
+function pairsQ(){const s=st(),k=shuffle(words().filter(x=>s.cards[x.id]));const L4=[],fr=new Set();for(const x of k){if(L4.length<4&&!fr.has(x.fr)){fr.add(x.fr);L4.push(x)}}if(L4.length<4)return null;return{m:'pairs',it:L4[0],sk:'v',b:L4.reduce((a,x)=>a+x.b,0)/4,g:.1,ans:'ok',L:L4,R:shuffle(L4),got:[],sel:null,err:0}}
 function start(o={}){const F0=flame();S={lit:F0.done,i:0,n:15,ok:0,used:new Set(),redo:[],again:[],miss:[],from:level(),...o};step()}
-function step(){const q=next();S.q=q;S.done=null;if(!q)return finish();drawQ()}
+function step(){const q=next();S.q=q;S.done=null;S.h=0;S.out=null;if(!q)return finish();drawQ()}
 acts.start=()=>start();acts.focus=k=>start({focus:k,n:4});acts.next=()=>step();
 acts.test=()=>{st().k=0;start({test:1,n:18})};
 acts.quit=()=>{S=null;draw()};
@@ -80,8 +84,8 @@ acts.known=()=>{const it=S.q.it;review(st().cards,it.id,true,1.5);st().cards[it.
 function answer(val,lvl){
   if(S.done)return;const q=S.q,ok=lvl>0,s=st();S.done={val,ok,lvl};
   learn(q.sk,q.b,ok,q.g);tally(s,ok);S.i++;if(ok)S.ok++;
-  if(!S.test||!ok||q.b<s.th.v)review(s.cards,q.it.id,ok,s.th[q.sk]-q.b>.7?1.4:lvl===1&&q.m==='type'?.7:1);
-  if(!ok&&!S.test){if(!S.redo.includes(q.it.id))S.redo.push(q.it.id)}if(!ok)S.miss.push(q.it.id);
+  if(q.m!=='pairs'&&(!S.test||!ok||q.b<s.th.v))review(s.cards,q.it.id,ok,s.th[q.sk]-q.b>.7?1.4:lvl===1&&q.m==='type'?.7:1);
+  if(!ok&&!S.test&&q.m!=='pairs'){if(!S.redo.includes(q.it.id))S.redo.push(q.it.id)}if(!ok&&q.m!=='pairs')S.miss.push(q.it.id);
   Store.save(L);if(S.test)return step();drawQ()}
 acts.opt=v=>answer(v,v===S.q.ans?2:0);acts.dunno=()=>answer('',0);
 acts.tile=i=>{const q=S.q;q.pick.push(+i);drawQ()};acts.untile=i=>{S.q.pick.splice(+i,1);drawQ()};
@@ -92,7 +96,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='typed
 function drawQ(){
   const q=S.q,d=S.done,app=$('#app'),it=q.it;let h='';
   const bar=`<div class="top"><button data-a="quit" aria-label="Quitter la séance" class="link">Quitter</button><div><i style="width:${Math.min(100,S.i/S.n*100)}%"></i></div><span class="mute">${Math.min(S.i+(d?0:1),S.n)}/${S.n}</span></div>`;
-  const opts=()=>`<div class="opts">${q.opts.map(o=>`<button data-a="opt" data-v="${esc(o)}" ${d?'disabled':''} class="${d?(o===q.ans?'good':o===d.val?'bad':''):''}">${esc(o)}</button>`).join('')}</div>`;
+  const opts=()=>`<div class="opts">${q.opts.map(o=>`<button data-a="opt" data-v="${esc(o)}" ${d||o===S.out?'disabled':''} class="${o===S.out&&!d?'gone':d?(o===q.ans?'good':o===d.val?'bad':''):''}">${esc(o)}</button>`).join('')}</div>`;
   if(q.m==='new')h=`<p class="mute">Nouveau mot, niveau ${LV(it.b)}</p><div style="display:flex;gap:14px;align-items:center"><p class="word" lang="${L}">${esc(it.w)}</p>${spk(it.w)}</div><p class="sent">${esc(it.fr)}</p><div class="fb"><p class="sent" lang="${L}">${esc(it.ex)}</p><p>${esc(it.exfr)}</p>${canSpeak()?`<button class="link" style="justify-self:start" data-a="say" data-v="${esc(it.ex)}">Écouter la phrase</button>`:''}</div><div class="end"><button class="btn" data-a="seen">M'interroger dessus</button><button class="btn alt" data-a="known">Je le connais déjà</button></div>`;
   else if(q.m==='lesson'){const g=GRAM[L].find(x=>x[0]===q.k);h=`<p class="mute">Grammaire, niveau ${LV(g[1])}</p><h2>${esc(g[2])}</h2><p>${md(g[3])}</p>${g[4].slice(0,2).map(e=>`<div class="fb"><p class="sent" lang="${L}">${esc(e[0].replace('___',e[1]))}</p><p>${esc(e[3])}</p></div>`).join('')}<div class="end"><button class="btn" data-a="seen">M'entraîner</button></div>`}
   else{
@@ -100,19 +104,36 @@ function drawQ(){
     if(q.m==='to')h=`<p>Comment dit-on ?</p><p class="word">${esc(it.fr)}</p>${opts()}`;
     if(q.m==='ear')h=`<p>Écoute et choisis le sens.</p>${spk(it.w,1)}<button class="link" style="justify-self:center" data-a="slow" data-v="${esc(it.w)}">Plus lentement</button>${d?`<p class="word" style="text-align:center">${esc(it.w)}</p>`:''}${opts()}`;
     if(q.m==='gram')h=`<p>Complète la phrase.</p><p class="sent" lang="${L}">${esc(q.it.q).replace('___',d?`<b>${esc(q.ans)}</b>`:'_____')}</p><p class="mute">${esc(it.fr)}</p>${opts()}`;
-    if(q.m==='order')h=`<p>Remets la phrase dans l'ordre.</p><p class="sent">${esc(it.exfr)}</p><div class="tiles line" lang="${L}">${q.pick.map((x,i)=>`<button data-a="untile" data-v="${i}" ${d?'disabled':''}>${esc(q.tiles[x])}</button>`).join('')}</div><div class="tiles" lang="${L}">${q.tiles.map((x,i)=>q.pick.includes(i)?'':`<button data-a="tile" data-v="${i}">${esc(x)}</button>`).join('')}</div>${d?'':`<button class="btn" data-a="checkOrder" ${q.pick.length<q.tiles.length?'disabled':''}>Vérifier</button>`}`;
+    if(q.m==='pairs')h=`<p>Associe chaque mot à son sens.</p><div class="pair"><div lang="${L}">${q.L.map(x=>`<button data-a="pl" data-v="${esc(x.id)}" ${d||q.got.includes(x.id)?'disabled':''} class="${q.got.includes(x.id)?'good':q.sel===x.id?'sel':''}">${esc(x.w)}</button>`).join('')}</div><div>${q.R.map(x=>`<button data-a="pr" data-v="${esc(x.id)}" ${d||q.got.includes(x.id)?'disabled':''} class="${q.got.includes(x.id)?'good':q.bad===x.id?'bad':''}">${esc(x.fr)}</button>`).join('')}</div></div>`;
+    if(q.m==='order'||q.m==='dict')h=`${q.m==='dict'?`<p>Écoute la phrase et reconstruis-la.</p>${spk(it.ex,1)}<button class="link" style="justify-self:center" data-a="slow" data-v="${esc(it.ex)}">Plus lentement</button>`:`<p>Remets la phrase dans l'ordre.</p><p class="sent">${esc(it.exfr)}</p>`}<div class="tiles line" lang="${L}">${q.pick.map((x,i)=>`<button data-a="untile" data-v="${i}" ${d?'disabled':''}>${esc(q.tiles[x])}</button>`).join('')}</div><div class="tiles" lang="${L}">${q.tiles.map((x,i)=>q.pick.includes(i)?'':`<button data-a="tile" data-v="${i}">${esc(x)}</button>`).join('')}</div>${d?'':`<button class="btn" data-a="checkOrder" ${q.pick.length<q.tiles.length?'disabled':''}>Vérifier</button>`}`;
     if(q.m==='type')h=`<p>Écris en ${NAMES[L].toLowerCase()}.</p><p class="word">${esc(it.fr)}</p><input id="typed" lang="${L}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse" ${d?`disabled value="${esc(d.val)}"`:''}><p class="mute">${L==='ru'?'En cyrillique ou en lettres latines (spasibo).':'Sans å, ä, ö sur ton clavier, écris a et o.'}</p>${d?'':`<button class="btn" data-a="checkType">Vérifier</button>`}`;
-    if(d){const full=q.m==='order'?q.ans:it.k?it.q.replace('___',it.a):it.ex;
-      h+=`<div class="fb ${d.ok?'good':'bad'}" role="status"><b>${d.ok?(d.lvl===1?`Accepté. Forme exacte : ${esc(q.ans)}`:'Juste'):`Réponse : ${esc(q.ans)}`}</b>${it.why?`<p>${esc(it.why)}</p>`:`<p><span lang="${L}">${esc(it.ex)}</span><br>${esc(it.exfr)}</p>`}<div style="display:flex;gap:18px;flex-wrap:wrap">${canSpeak()?`<button class="link" data-a="say" data-v="${esc(full)}">Écouter</button>`:''}${!d.ok&&sampleFn?`<button class="link" data-a="why">M'expliquer</button>`:''}</div><div id="why"></div></div><div class="end"><button class="btn" id="go" data-a="next">Continuer</button></div>`}
-    else h+=`<div class="end"><button class="link" data-a="dunno">Je ne sais pas</button></div>`}
+    if(d){const full=q.m==='order'||q.m==='dict'?q.ans:it.k?it.q.replace('___',it.a):it.ex;
+      h+=`<div class="fb ${d.ok?'good':'bad'}" role="status"><b>${d.ok?(d.lvl===1?`Accepté. Forme exacte : ${esc(q.ans)}`:'Juste'):q.m==='pairs'?'Tout est associé, avec quelques erreurs':`Réponse : ${esc(q.ans)}`}</b>${it.why?`<p>${esc(it.why)}</p>`:`${q.m==='pairs'?'':`<p><span lang="${L}">${esc(it.ex)}</span><br>${esc(it.exfr)}</p>`}`}<div style="display:flex;gap:18px;flex-wrap:wrap">${canSpeak()&&q.m!=='pairs'?`<button class="link" data-a="say" data-v="${esc(full)}">Écouter</button>`:''}${!d.ok&&sampleFn&&q.m!=='pairs'?`<button class="link" data-a="why">M'expliquer</button>`:''}</div><div id="why"></div></div><div class="end"><button class="btn" id="go" data-a="next">Continuer</button></div>`}
+    else h+=`${hintBox(q)}<div class="end"><button class="link" data-a="dunno">Je ne sais pas</button></div>`}
   app.innerHTML=`<div class="ses">${bar}${h}</div>`;
   if(d){$('#go').focus({preventScroll:true});$('#go').scrollIntoView({block:'nearest'})}else{scrollTo(0,0);if(q.m==='type')$('#typed').focus()}
-  if(!d&&q.m==='ear'&&!q.played){q.played=1;say(it.w)}}
+  if(!d&&(q.m==='ear'||q.m==='dict')&&!q.played){q.played=1;say(q.m==='dict'?it.ex:it.w)}}
+// --- Indices : d'abord où regarder, puis une mauvaise réponse barrée
+function hintOf(q){const it=q.it,w=bare(it.w||'');
+  if(q.m==='gram')return HINT[L][it.k]?.[+it.id.split(':')[2]];
+  if(q.m==='fr'||q.m==='ear'&&S.h)return q.m==='ear'?'Écoute-le dans une phrase : '+it.ex:'Regarde-le dans une phrase : '+it.ex;
+  if(q.m==='to')return it.k?'':`Il commence par « ${w.replace(/^(att|en|ett) /,'')[0]} ».`;
+  if(q.m==='type'){const x=w.replace(/^(att|en|ett) /,'');return`${x!==w?`N'oublie pas « ${w.split(' ')[0]} ». `:''}Commence par « ${x.slice(0,2)} » et compte ${x.length} lettres.`}
+  if(q.m==='order'||q.m==='dict')return L==='sv'?`Commence par « ${q.ans.split(' ')[0]} ». Dans une phrase simple, le verbe conjugué est en deuxième position.`:`Commence par « ${q.ans.split(' ')[0]} ». L'ordre russe est souple : suis d'abord l'ordre sujet, verbe, complément.`;
+  return''}
+function hintBox(q){if(S.test||q.m==='pairs')return'';const h=S.h||0,t=h?hintOf(q):'';
+  return`<div class="hint">${h?`<div class="fb"><b>Indice</b><p>${esc(t)}</p></div>`:'<button class="btn alt" data-a="hint" data-v="1">Un indice</button>'}${h===1&&q.opts?'<button class="btn alt" data-a="hint" data-v="2">Barrer une mauvaise réponse</button>':''}${q.m==='gram'?'<button class="link" data-a="rule">Revoir la règle</button>':''}</div>`}
+acts.hint=v=>{const y=scrollY,t=$('#typed')?.value;S.h=+v;if(S.h===2){S.out=shuffle(S.q.opts.filter(o=>o!==S.q.ans))[0];S.q.g=.5}drawQ();if(t&&$('#typed'))$('#typed').value=t;scrollTo(0,y)};
+function sheet(h){let d=$('#sheet');if(!d){d=document.createElement('dialog');d.id='sheet';d.addEventListener('click',e=>{if(e.target===d)d.close()});document.body.append(d)}d.innerHTML=`<div class="box">${h}<button class="btn" data-a="closeSheet">Fermer</button></div>`;if(!d.open)d.showModal();d.scrollTop=0}
+acts.closeSheet=()=>$('#sheet')?.close();
+acts.rule=()=>{const g=GRAM[L].find(x=>x[0]===S.q.it.k),me=+S.q.it.id.split(':')[2];sheet(`<h2>${esc(g[2])}</h2><p>${md(g[3])}</p>${g[4].filter((_,i)=>i!==me).slice(0,2).map(e=>`<div class="fb"><p class="sent" lang="${L}">${esc(e[0].replace('___',e[1]))}</p><p>${esc(e[3])}</p><p class="mute">${esc(e[4])}</p></div>`).join('')}`)};
+acts.pl=k=>{S.q.sel=k;S.q.bad=null;const y=scrollY;drawQ();scrollTo(0,y)};
+acts.pr=k=>{const q=S.q;if(!q.sel)return;if(k===q.sel){q.got.push(k);q.bad=null;q.sel=null}else{q.err++;q.bad=k}if(q.got.length===4)return answer('ok',q.err<2?2:0);const y=scrollY;drawQ();scrollTo(0,y)};
 acts.why=async(_,b)=>{const q=S.q,d=S.done,w=$('#why');b.disabled=true;w.textContent='Claude réfléchit…';
   try{const t=await ask(`Tu es prof de ${NAMES[L].toLowerCase()} pour un francophone de niveau ${LV(level())}. Exercice : « ${q.it.q||q.it.fr+' = '+q.it.w} » (${q.it.exfr||q.it.fr}). Bonne réponse : « ${q.ans} ». Sa réponse : « ${d.val||'aucune'} ». Explique en français, en 3 phrases maximum, pourquoi, puis donne un moyen de s'en souvenir et un autre exemple traduit.`);w.innerHTML=md(t)}catch(e){w.textContent=e.message;b.disabled=false}};
 
 function finish(){
-  const s=st(),lv=level(),t=S.test;if(t){s.placed=Date.now()}Store.save(L);
+  const s=st(),lv=level(),t=S.test;if(t){s.placed=Date.now()}Store.save(L);rapState(flame(),0);
   const miss=[...new Set(S.miss)].map(find).filter(Boolean),F=flame();
   $('#app').innerHTML=`<div class="hero"><span class="big" aria-hidden="true">${BIG[L]}</span><div class="fill"></div><h1 class="st">${t?`Niveau ${LV(lv)}`:`${S.ok} sur ${S.i} justes`}</h1><p class="st">${t?"Estimation de départ. Chaque séance l'affine.":`Niveau estimé : ${LV(lv)}`}</p>${flameBar(F)}</div><main>${F.done&&!S.lit?`<section class="box"><h2>Flamme ${F.n>1?'gardée':'allumée'} : ${jours(F.n)}</h2><p>Objectif de ${F.goal} exercices atteint. Reviens demain pour continuer.</p></section>`:''}${miss.length&&!t?`<section><h2>À revoir</h2><div class="rows">${miss.map(x=>`<div><span lang="${L}">${esc(x.k?x.q.replace('___',x.a):x.w)}</span><small style="flex:0 1 auto;text-align:right">${esc(x.fr)}</small></div>`).join('')}</div></section>`:''}<div class="box"><button class="btn" data-a="start">${t?'Commencer la première séance':'Encore une séance'}</button><button class="btn alt" data-a="go" data-v="home">Retour à l'accueil</button></div></main>`;scrollTo(0,0);S.over=1}
 
@@ -131,8 +152,8 @@ function draw(){
    <section class="box"><h2>Tous les mots</h2><input id="find" placeholder="Chercher un mot" aria-label="Chercher un mot" value="${esc(voc)}"><div class="rows" id="list"></div></section></main>`}
   if(view==='talk')h=talk();
   if(view==='prog'){const c=Object.entries(s.cards),known=c.filter(([,x])=>x.s>=7).length,weak=c.filter(([k,x])=>x.x>1&&x.s<7&&find(k)).sort((a,b)=>b[1].x-a[1].x).slice(0,6);
-   h=`<main><div class="lang" style="background:var(--main);padding:6px;border-radius:99px;justify-self:start">${langs()}</div><section><h1>Niveau ${LV(lv)}</h1>${Object.keys(SK).map(k=>`<div class="meter"><span>${SK[k]}</span><span><i style="width:${clamp((s.th[k]-.5)/3.7*100,3,100)}%"></i></span><b>${LV(s.th[k])}</b></div>`).join('')}</section><section class="box"><h2>${known} ${known>1?'éléments bien ancrés':'élément bien ancré'}</h2><p class="mute">${c.length} commencés. Bien ancré veut dire : prochaine révision dans une semaine ou plus.</p>${weekBars(s)}</section>${weak.length?`<section><h2>Ce qui te résiste</h2><div class="rows">${weak.map(([k,x])=>{const w=find(k);return`<div><span>${esc(w.k?w.q.replace('___',w.a):w.w)}</span><small>${x.x} erreurs</small></div>`}).join('')}</div></section>`:''}${flameInfo(flame())}${backupHTML()}<section class="box"><button class="btn alt" data-a="test">Refaire le test de niveau</button><button class="link" data-a="reset">Effacer mes progrès en ${NAMES[L].toLowerCase()}</button><p class="mute" id="sync">${syncText()}</p></section></main>`}
-  $('#app').innerHTML=h+nav();if(view==='path')list();if(view==='talk')tail()}
+   h=`<main><div class="lang" style="background:var(--main);padding:6px;border-radius:99px;justify-self:start">${langs()}</div><section><h1>Niveau ${LV(lv)}</h1>${Object.keys(SK).map(k=>`<div class="meter"><span>${SK[k]}</span><span><i style="width:${clamp((s.th[k]-.5)/3.7*100,3,100)}%"></i></span><b>${LV(s.th[k])}</b></div>`).join('')}</section><section class="box"><h2>${known} ${known>1?'éléments bien ancrés':'élément bien ancré'}</h2><p class="mute">${c.length} commencés. Bien ancré veut dire : prochaine révision dans une semaine ou plus.</p>${weekBars(s)}</section>${weak.length?`<section><h2>Ce qui te résiste</h2><div class="rows">${weak.map(([k,x])=>{const w=find(k);return`<div><span>${esc(w.k?w.q.replace('___',w.a):w.w)}</span><small>${x.x} erreurs</small></div>`}).join('')}</div></section>`:''}${flameInfo(flame())}${rapHTML()}${backupHTML()}<section class="box"><button class="btn alt" data-a="test">Refaire le test de niveau</button><button class="link" data-a="reset">Effacer mes progrès en ${NAMES[L].toLowerCase()}</button><p class="mute" id="sync">${syncText()}</p></section></main>`}
+  $('#app').innerHTML=h+nav();if(view==='path')list();if(view==='talk')tail();rapState(flame(),D)}
 acts.reset=(_,b)=>{if(b.dataset.sure){const r=Date.now();Object.assign(st(),blank(L),{reset:r,days:st().days});Store.save(L);draw()}else{b.dataset.sure=1;b.textContent='Toucher encore pour tout effacer'}};
 function list(){const q=norm(voc),w=words().filter(x=>!q||norm(x.w).includes(q)||norm(x.fr).includes(q)||loose(x.w).includes(loose(voc))).slice(0,q?60:20);
   $('#list').innerHTML=w.map(x=>`<button data-a="say" data-v="${esc(x.w)}"><span lang="${L}">${esc(x.w)}</span><small style="flex:0 1 auto;text-align:right">${esc(x.fr)}</small></button>`).join('')||'<p class="mute">Aucun mot trouvé.</p>'}
