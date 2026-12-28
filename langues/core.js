@@ -38,6 +38,11 @@ const Store=(()=>{
           writable.add(n);if(mem[n].t)dirty.add(n)}catch{}}
         state=writable.size?'sync':'local';onchange(state,true);flush()})()},
     get:n=>mem[n],
+    // Sauvegarde à copier d'un appareil ou d'une version à l'autre
+    dump:()=>JSON.stringify({v:1,ns,d:mem}),
+    load(txt){let o;try{o=JSON.parse(txt)}catch{return false}if(o?.ns!==ns||typeof o.d!=='object')return false;const N=x=>Number(x)||0,mp=(x,fn)=>Object.fromEntries(Object.entries(x||{}).slice(0,5000).map(([k,v])=>[k,fn(v)]));
+      for(const n in mem){const a=o.d[n];if(!a)continue;const c={t:N(a.t),k:N(a.k),placed:N(a.placed),reset:N(a.reset),cards:mp(a.cards,x=>({s:N(x.s),d:N(x.d),l:N(x.l),n:N(x.n),x:N(x.x)})),days:mp(a.days,x=>[N(x[0]),N(x[1])]),notes:mp(a.notes,x=>({v:String(x.v||''),t:N(x.t)})),extra:(a.extra||[]).map(x=>({w:String(x.w),fr:String(x.fr),ex:String(x.ex),exfr:String(x.exfr),b:N(x.b)})),th:typeof a.th==='object'?mp(a.th,N):N(a.th)};for(const k of['seen','read','m','dia'])if(a[k])c[k]=mp(a[k],N);
+        mem[n]=merge(mem[n],c);keep(n);dirty.add(n)}flush();return true},
     save(n){mem[n].t=Date.now();keep(n);dirty.add(n);clearTimeout(timer);timer=setTimeout(flush,1200)},
     get state(){return state}}
 })();
@@ -65,7 +70,7 @@ async function ask(input,o={}){
 function pickJSON(t){const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(i,j+1))}
 
 // Mise en forme minimale et sûre des réponses de Claude
-const tx=s=>esc(s).replace(/([A-Za-zΑ-Ωα-ω])_([A-Za-zé0-9Α-Ωα-ω]+)/g,'$1<sub>$2</sub>');
+const tx=s=>esc(s).replace(/([≈<>]|&lt;|&gt;) (?=\d)/g,'$1\u00a0').replace(/([A-Za-zΑ-Ωα-ω])_([A-Za-zé0-9Α-Ωα-ω]+)/g,'$1<sub>$2</sub>');
 const md=t=>tx(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+ (.+)$/gm,'<b>$1</b>').replace(/^[-*] /gm,'• ').replace(/\n/g,'<br>');
 
 const acts={};
@@ -90,3 +95,11 @@ const flameSVG=(on,w=34)=>`<svg width="${w}" viewBox="0 0 48 58" aria-hidden="tr
 const jours=n=>n+(n>1?' jours':' jour');
 function flameBar(F){const left=F.goal-F.did;return`<div class="flame" role="group" aria-label="Flamme : ${jours(F.n)}">${flameSVG(F.done)}<b>${F.n}</b><span>${F.done?'Objectif du jour atteint':`${F.did}/${F.goal} exercices aujourd'hui`}<i><u style="width:${Math.min(100,F.did/F.goal*100)}%"></u></i></span></div>`}
 function flameInfo(F){return`<section class="box"><h2>${F.n?`Flamme de ${jours(F.n)}`:'Allume ta flamme'}</h2><p>${F.done?`C'est fait pour aujourd'hui.`:F.n?`Encore ${Math.max(0,F.goal-F.did)} exercices pour la garder.`:`Fais ${Math.max(0,F.goal-F.did)} exercices aujourd'hui.`} Record : ${jours(F.best)}. Jokers : ${F.jok}/2.</p><p class="mute">L'objectif suit ton rythme et tes réussites, entre 6 et 30 exercices. Un joker se gagne tous les 7 jours et protège un jour manqué.</p></section>`}
+
+const backupHTML=()=>`<section class="box"><h2>Sauvegarde</h2><p class="mute">Copie tes progrès pour les garder en lieu sûr ou les passer d'une version de l'appli à l'autre.</p><button class="btn alt" data-a="backup">Copier mes progrès</button><textarea id="bk" rows="2" aria-label="Sauvegarde à restaurer" placeholder="Colle ici une sauvegarde"></textarea><button class="btn alt" data-a="restore">Restaurer</button><p id="bkmsg" role="status"></p></section>`;
+acts.backup=async()=>{const t=Store.dump(),m=$('#bkmsg');try{await navigator.clipboard.writeText(t);m.textContent='Copié. Colle ce texte dans une note ou un message à toi-même.'}catch{$('#bk').value=t;$('#bk').select();m.textContent='Copie le texte sélectionné ci-dessus.'}};
+acts.restore=()=>{const ok=Store.load($('#bk').value.trim());if(ok)draw();const m=$('#bkmsg');m.textContent=ok?'Progrès restaurés et réunis avec ceux de cet appareil.':"Ce texte n'est pas une sauvegarde de cette appli."};
+
+// Hors de Claude (appli installée), on copie la demande pour la coller dans une conversation
+const inClaude=()=>!!window.claude?.use;
+async function toClaude(out,prompt){try{await navigator.clipboard.writeText(prompt);out.innerHTML='<p>Demande copiée. <a class="link" href="https://claude.ai/new" target="_blank" rel="noopener">Ouvre Claude</a> et colle-la.</p>'}catch{out.innerHTML='<textarea rows="4" readonly aria-label="Demande à copier"></textarea>';out.firstChild.value=prompt;out.firstChild.select()}}
