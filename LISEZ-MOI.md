@@ -15,6 +15,6 @@ Va sur pwabuilder.com, colle l'adresse d'une appli et choisis le paquet Android.
 
 ## Différences avec la version dans Claude
 
-- Pas de tuteur, de conversation ni de création de mots par Claude.
+- Pour la conversation libre et le tuteur, ajoute ta propre clé d'IA dans l'onglet Progrès. Ne mets jamais cette clé dans le dépôt.
 - Les progrès restent sur l'appareil et ne sont pas partagés avec la version dans Claude.
 - Le son utilise la voix du téléphone : installe les voix russe et suédoise dans ses réglages de synthèse vocale.

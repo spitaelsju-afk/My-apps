@@ -1,4 +1,4 @@
-const C='langues-v5',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "hints.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
+const C='langues-v6',F=["./", "index.html", "core.js", "data.js", "dialogs.js", "hints.js", "oral.js", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:'reload'})))))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('langues-')&&x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 // Rappel quotidien : réveillé par le navigateur, au plus un message par jour, entre 9 h et 22 h, si l'objectif n'est pas atteint

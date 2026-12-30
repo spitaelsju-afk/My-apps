@@ -63,8 +63,26 @@ const weekBars=st=>{const w=week(st),m=Math.max(20,...w.map(x=>x.v));return`<div
 
 // Claude dans la page
 let sampleFn=null;const aiReady=use('sample').then(f=>{sampleFn=f;return!!f});
+// Clé personnelle, enregistrée seulement dans ce navigateur (jamais dans les sauvegardes ni dans le dépôt)
+const aiKey=()=>{try{return JSON.parse(localStorage.getItem('cle-ia'))}catch{return null}};
+const hasAI=()=>!!sampleFn||(!window.claude?.use&&!!aiKey()?.k);
+const aiErr=(m,e)=>({message:typeof LG!=='undefined'&&LG==='en'?e:m});
+async function askKey(input,{p,k}){
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);let r;
+  const gem=m=>fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{role:'user',parts:[{text:input}]}]})});
+  try{
+    if(p==='gemini'){r=await gem('gemini-3.5-flash-lite');if(r.status===404)r=await gem('gemini-4-hydrogen')}
+    else r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:2000,messages:[{role:'user',content:input}]})});
+  }catch{throw aiErr("Pas de réponse. Vérifie ta connexion Internet et réessaie.",'No answer. Check your Internet connection and try again.')}finally{clearTimeout(to)}
+  if(!r.ok){const t=await r.text().catch(()=>'');
+    if(r.status===401||r.status===403||/API key not valid|API_KEY_INVALID/i.test(t))throw aiErr('Clé refusée. Vérifie-la dans Progrès > Conversation avec une IA.','Key refused. Check it under Progress > AI conversation.');
+    if(r.status===429)throw aiErr('Limite atteinte pour cette clé. Attends un peu, ou vérifie ton quota.','Limit reached for this key. Wait a little, or check your quota.');
+    if(/credit balance/i.test(t))throw aiErr('Ton compte n’a plus de crédit.','Your account has no credit left.');
+    throw aiErr(`Le service a répondu par une erreur (${r.status}). Réessaie.`,`The service returned an error (${r.status}). Try again.`)}
+  const j=await r.json(),t=p==='gemini'?(j.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join(''):(j.content||[]).map(x=>x.text||'').join('');
+  if(!t)throw aiErr('Réponse vide. Réessaie.','Empty answer. Try again.');return t}
 async function ask(input,o={}){
-  if(!sampleFn)throw{message:"Claude n'est pas accessible ici. Ouvre l'appli depuis Claude, connecté à ton compte."};
+  if(!sampleFn){const k=aiKey();if(k?.k&&!window.claude?.use){const t=await askKey(input,k);o.onText?.({text:t});return t}throw aiErr("Aucune IA n'est connectée. Ajoute une clé dans Progrès, ou ouvre l'appli depuis Claude.",'No AI is connected. Add a key under Progress, or open the app from Claude.')}
   try{return(await sampleFn(input,{modelTier:'default',...o})).text}
   catch(e){throw{message:e?.code==='rate_limited'?'Trop de demandes pour le moment. Réessaie dans quelques minutes.':e?.code==='not_granted'?"L'accès à Claude n'a pas été autorisé pour cette page.":"Claude n'a pas répondu. Réessaie."}}}
 function pickJSON(t){const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));return JSON.parse(t.slice(i,j+1))}
@@ -129,3 +147,28 @@ acts.rapOn=async()=>{const m=t=>{const e=$('#rapmsg');if(e)e.textContent=t},set=
     set('1');draw();await r.showNotification(APPN,{body:TT('Les notifications marchent. À demain !','Notifications work. See you tomorrow!'),icon:'icon-192.png',badge:'icon-192.png',tag:'rappel'});
 }
   catch{m(TT("Impossible ici. Utilise l'agenda ci-dessous.",'Not possible here. Use the calendar below.'))}};
+
+// --- Micro : reconnaissance vocale du navigateur
+const SRec=self.SpeechRecognition||self.webkitSpeechRecognition;let recNow=null;
+const canHear=()=>!!SRec&&!inClaude();
+const hearStop=()=>{try{recNow?.stop()}catch{}};
+function hear(lang,onPart){return new Promise((ok,ko)=>{try{recNow?.abort()}catch{}const r=recNow=new SRec();r.lang=lang;r.interimResults=true;r.maxAlternatives=5;r.continuous=false;let fin=null,last='';
+  r.onresult=e=>{const x=e.results[e.results.length-1],full=[...e.results].map(y=>y[0].transcript).join(' ');last=full;onPart?.(full);if(x.isFinal){const head=[...e.results].slice(0,-1).map(y=>y[0].transcript).join(' ');fin=[...x].map(a=>(head+' '+a.transcript).trim())}};
+  r.onerror=e=>{const m={'not-allowed':['Le micro est bloqué. Autorise-le pour cette appli dans les réglages du téléphone.','The microphone is blocked. Allow it for this app in your phone settings.'],'service-not-allowed':['La reconnaissance vocale est désactivée sur ce téléphone.','Speech recognition is turned off on this phone.'],'no-speech':['Je n’ai rien entendu. Réessaie.','I heard nothing. Try again.'],network:['Il faut Internet pour reconnaître ta voix.','You need Internet for voice recognition.'],'language-not-supported':['Cette langue n’est pas reconnue par ton téléphone.','Your phone does not recognise this language.'],'audio-capture':['Aucun micro trouvé.','No microphone found.']}[e.error]||['Je n’ai pas compris. Réessaie.','I did not catch that. Try again.'];ko(aiErr(...m))};
+  r.onend=()=>{if(recNow===r)recNow=null;fin||last?ok(fin||[last]):ko(aiErr('Je n’ai rien entendu. Réessaie.','I heard nothing. Try again.'))};
+  try{r.start()}catch{ko(aiErr('Le micro n’a pas démarré. Réessaie.','The microphone did not start. Try again.'))}})}
+
+// --- Vidéos : lecteur dans l'appli installée, simple lien dans Claude (les lecteurs externes y sont bloqués)
+const videoHTML=([id,t])=>{const u='https://www.youtube.com/watch?v='+id,ic='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="6" fill="var(--main)"/><path d="M19 14v20l16-10z" fill="var(--vi,#fff)"/></svg>';return`<div class="vid">${inClaude()?`<a class="link" href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`:`<button class="play" data-a="video" data-v="${id}">${ic}<span>${esc(t)}</span></button><a class="link mute" href="${u}" target="_blank" rel="noopener">${TT('Ouvrir dans YouTube','Open in YouTube')}</a>`}</div>`};
+acts.video=(id,b)=>{if(!navigator.onLine){b.querySelector('span').textContent=TT('Il faut une connexion Internet pour lire la vidéo.','You need an Internet connection to play the video.');return}const f=document.createElement('iframe');f.src=`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.title=b.textContent;b.replaceWith(f)};
+
+// --- Réglage de l'IA dans l'appli installée
+let aiP=null;
+const AIS={gemini:['Gemini (Google)','https://aistudio.google.com/apikey'],claude:['Claude (Anthropic)','https://platform.claude.com/settings/keys']};
+const aiHTML=()=>{if(inClaude())return'';const c=aiKey(),p=aiP||c?.p||'gemini';if(c?.k&&!aiP)return`<section class="box" data-nt id="ia"><h2>${TT('Conversation avec une IA','AI conversation')}</h2><p>${TT('Connectée : ','Connected: ')}<b>${AIS[c.p][0]}</b></p><button class="btn alt" data-a="aiDel">${TT('Retirer la clé de ce téléphone','Remove the key from this phone')}</button></section>`;
+  return`<section class="box" data-nt id="ia"><h2>${TT('Conversation avec une IA','AI conversation')}</h2><p class="mute">${TT('Pour discuter librement ici, l’appli a besoin d’une clé d’accès à ton nom. Elle reste sur ce téléphone et sert aux deux applis.','To chat freely here, the app needs an access key of your own. It stays on this phone and works for both apps.')}</p><div class="chips">${Object.keys(AIS).map(k=>`<button data-a="aiPick" data-v="${k}" aria-pressed="${k===p}">${AIS[k][0]}</button>`).join('')}</div><p class="mute">${p==='gemini'?TT('Quota gratuit, pour les 18 ans et plus. Google le destine aux développeurs, et ses règles demandent l’offre payante si d’autres personnes utilisent l’appli dans l’UE. N’écris rien de confidentiel.','Free quota, for people aged 18 and over. Google intends it for developers, and its rules require the paid tier if other people use the app in the EU. Do not write anything confidential.'):TT('Payant à l’usage, séparé de l’abonnement Claude. Fixe une limite de dépense sur ton compte.','Pay as you go, separate from the Claude subscription. Set a spending limit on your account.')}</p><a class="link" href="${AIS[p][1]}" target="_blank" rel="noopener">${TT('1. Créer une clé','1. Create a key')}</a><label for="aikey">${TT('2. La coller ici','2. Paste it here')}</label><input id="aikey" type="password" autocomplete="off" spellcheck="false"><button class="btn" data-a="aiSave">${TT('3. Tester et enregistrer','3. Test and save')}</button><p id="aimsg" role="status"></p></section>`};
+const aiRedraw=()=>{const e=$('#ia');if(e){const d=document.createElement('div');d.innerHTML=aiHTML();e.replaceWith(d.firstChild)}};
+acts.aiPick=p=>{aiP=p;aiRedraw()};
+acts.aiDel=()=>{try{localStorage.removeItem('cle-ia')}catch{}aiP=null;draw()};
+acts.aiSave=async(_,b)=>{const k=$('#aikey').value.trim(),m=$('#aimsg'),p=aiP||aiKey()?.p||'gemini';if(!/^[\x21-\x7e]{20,}$/.test(k)){m.textContent=TT('Cette clé semble incomplète.','This key looks incomplete.');return}b.disabled=true;m.textContent=TT('Je teste la clé…','Testing the key…');
+  try{await askKey('Réponds seulement : ok',{p,k});localStorage.setItem('cle-ia',JSON.stringify({p,k}));aiP=null;draw()}catch(e){m.textContent=e.message||TT('Impossible d’enregistrer la clé ici.','The key cannot be saved here.');b.disabled=false}};
